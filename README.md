@@ -2,6 +2,8 @@
 
 Small, zero-dependency Python utilities and templates for a team of agents that share one machine.
 
+![agent-team-kit CLI and poller preview](assets/preview.png)
+
 Everything here uses the Python 3 standard library. There is no package to install and no API key.
 
 | Piece | What it does |
