@@ -1,0 +1,16 @@
+# Runtime state created by the helpers
+data/
+*.db
+*.db-wal
+*.db-shm
+*.lock
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local env files
+.env
+.env.*
