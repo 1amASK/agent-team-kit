@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax check all Python files
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find . -name '*.py' -not -path './.git/*' | sort)
+          test "${#files[@]}" -gt 0
+          python3 -m py_compile "${files[@]}"
+      - name: Eval checks
+        run: python3 evals/check_evals.py --list
+      - name: Smoke bot_log.py and news_history.py
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          export AGENT_TEAM_DB="$tmp/bot-activity.db"
+          export NEWS_HISTORY_PATH="$tmp/news-history.json"
+          python3 bot_log.py log --bot coordinator --action ci-smoke --summary "CI smoke check"
+          python3 bot_log.py recent --json | python3 -c "import json,sys; rows=json.load(sys.stdin); assert rows and rows[0]['action']=='ci-smoke', rows; print('bot_log ok')"
+          python3 news_history.py add --key ci-smoke --headline "CI smoke story" --url "https://example.com/ci-smoke" --topic general
+          python3 news_history.py check --key ci-smoke --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d.get('status')=='seen', d; print('news_history ok')"
+          python3 news_history.py list --json >/dev/null
+          test -f "$AGENT_TEAM_DB"
+          test -f "$NEWS_HISTORY_PATH"
